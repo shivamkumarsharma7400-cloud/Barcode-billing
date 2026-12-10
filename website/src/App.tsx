@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   ArrowRight,
   Barcode,
+  ChevronDown,
   Menu,
   Printer,
   Receipt,
@@ -16,39 +17,60 @@ type DemoStepKey = 'scanner' | 'cart' | 'invoice' | 'home';
 
 const DEMO_STEPS: {
   key: DemoStepKey;
+  num: string;
   title: string;
   copy: string;
   image: string;
 }[] = [
   {
     key: 'scanner',
-    title: '1. Scan packaged products continuously',
-    copy: 'Live rear-camera barcode lookup with scanner beep audio, Type code, Torch, Zoom, and instant Added to cart feedback.',
+    num: '01',
+    title: 'Scan & beep in milliseconds',
+    copy: 'Camera barcode scan with instant audio beep, torch, and zoom.',
     image: '/screenshots/scanner.png',
   },
   {
     key: 'cart',
-    title: '2. Adjust quantities, taxes, and payment method',
-    copy: 'Retail/Invoice mode switch, inclusive/exclusive GST breakdown, charges/discounts, Hold, and Charge.',
+    num: '02',
+    title: 'Edit cart & GST effortlessly',
+    copy: 'Adjust qty, apply charges or discounts, and pick Cash, Card, or UPI.',
     image: '/screenshots/cart.png',
   },
   {
     key: 'invoice',
-    title: '3. Immutable invoice & 58mm/80mm thermal receipt',
-    copy: 'Instant KHZ-style invoice detail with grouped CGST/SGST, PDF/receipt share sheet, and ESC/POS printing.',
+    num: '03',
+    title: 'Share or print 58mm / 80mm bills',
+    copy: 'Instant GST breakdown, PDF share sheet, and ESC/POS thermal receipt.',
     image: '/screenshots/invoice.png',
   },
   {
     key: 'home',
-    title: '4. Persistent daily totals & stock sync',
-    copy: 'Today sales, monthly GST recorded, held bills, and product stock stay persisted on-device across restarts.',
+    num: '04',
+    title: 'Live daily totals, offline',
+    copy: 'Sales, monthly GST, stock, and held bills saved directly on-device.',
     image: '/screenshots/home.png',
+  },
+];
+
+const FAQS = [
+  {
+    q: 'Does it work without internet?',
+    a: 'Yes. Barcode lookup, cart billing, stock updates, and invoice history run locally on your Android device via SQLite.',
+  },
+  {
+    q: 'How does the scanner beep & UPI QR work?',
+    a: 'Each successful barcode fetch plays the built-in scanner beep sound. Payment QR codes appear on receipts only after you add your UPI ID in Shop Profile.',
+  },
+  {
+    q: 'Which thermal printers are supported?',
+    a: 'Supports 58mm (32-col) and 80mm (48-col) ESC/POS receipts behind a replaceable printer adapter, plus instant print preview.',
   },
 ];
 
 export function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeDemo, setActiveDemo] = useState<DemoStepKey>('scanner');
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [getAppModal, setGetAppModal] = useState<'android' | 'ios' | null>(null);
 
   const currentDemo =
@@ -56,7 +78,7 @@ export function App() {
 
   return (
     <div className="site-page">
-      {/* Header matching monitor hero */}
+      {/* Header */}
       <header className="nav-header">
         <a href="#top" className="brand-link">
           <span className="brand-mark" aria-hidden="true">
@@ -68,12 +90,12 @@ export function App() {
                 height="16"
                 rx="3"
                 stroke="#fff"
-                strokeWidth="2.2"
+                strokeWidth="2.3"
               />
               <path
                 d="M7 9H17M7 13H13M7 17H11"
                 stroke="#fff"
-                strokeWidth="2.2"
+                strokeWidth="2.3"
                 strokeLinecap="round"
               />
             </svg>
@@ -85,7 +107,7 @@ export function App() {
           <a href="#live-demo">Live demo</a>
           <a href="#features">Features</a>
           <a href="#shops">Shops</a>
-          <a href="#pricing">Pricing</a>
+          <a href="#pricing">Download</a>
           <a href="#faq">FAQ</a>
         </nav>
 
@@ -119,14 +141,14 @@ export function App() {
           Shops
         </a>
         <a href="#pricing" onClick={() => setMenuOpen(false)}>
-          Pricing
+          Download
         </a>
         <a href="#faq" onClick={() => setMenuOpen(false)}>
           FAQ
         </a>
       </div>
 
-      {/* Desktop / Mobile Hero */}
+      {/* Hero Section */}
       <main id="top" className="hero-section">
         <div className="hero-top-cluster">
           <div className="social-pill">
@@ -134,10 +156,10 @@ export function App() {
               <span className="avatar-dot" style={{ background: '#2940F5' }}>
                 M
               </span>
-              <span className="avatar-dot" style={{ background: '#D94352' }}>
+              <span className="avatar-dot" style={{ background: '#E04646' }}>
                 S
               </span>
-              <span className="avatar-dot" style={{ background: '#1A8A4B' }}>
+              <span className="avatar-dot" style={{ background: '#148547' }}>
                 R
               </span>
             </div>
@@ -147,7 +169,7 @@ export function App() {
               className="social-cta"
               onClick={() => setGetAppModal('android')}
             >
-              Get the app <ArrowRight size={12} />
+              Get APK <ArrowRight size={12} />
             </button>
           </div>
 
@@ -157,8 +179,8 @@ export function App() {
           </h1>
 
           <p className="hero-subtitle">
-            Barcode billing, stock, held bills, GST breakdown, and thermal
-            receipts. Built Android-first and works offline.
+            Scan barcodes, print 58mm thermal bills, and track GST. Built
+            offline-first for Android counters.
           </p>
 
           <div className="store-badges">
@@ -167,14 +189,17 @@ export function App() {
               className="store-badge-btn"
               onClick={() => setGetAppModal('android')}
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
                 <path d="M4 3.5L14.5 12L4 20.5V3.5Z" fill="#34A853" />
                 <path d="M14.5 12L18 9.2L6.2 2.4L14.5 12Z" fill="#4285F4" />
                 <path d="M14.5 12L6.2 21.6L18 14.8L14.5 12Z" fill="#EA4335" />
-                <path d="M18 9.2L20.8 10.8C21.6 11.3 21.6 12.7 20.8 13.2L18 14.8L14.5 12L18 9.2Z" fill="#FBBC05" />
+                <path
+                  d="M18 9.2L20.8 10.8C21.6 11.3 21.6 12.7 20.8 13.2L18 14.8L14.5 12L18 9.2Z"
+                  fill="#FBBC05"
+                />
               </svg>
               <span>
-                <span className="store-badge-sub">Android POS</span>
+                <span className="store-badge-sub">Android APK</span>
                 <span className="store-badge-main">Google Play</span>
               </span>
             </button>
@@ -184,17 +209,16 @@ export function App() {
               className="store-badge-btn"
               onClick={() => setGetAppModal('ios')}
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="#fff">
                 <path d="M16.4 12.8c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.7-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.8-1.4 0-2.7.8-3.4 2.1-1.5 2.6-.4 6.4 1 8.4.7 1 1.5 2.1 2.6 2.1 1 0 1.4-.7 2.7-.7 1.3 0 1.6.7 2.7.7 1.1 0 1.8-1 2.5-2 .8-1.1 1.1-2.2 1.1-2.3-.1 0-2.2-.8-2.2-3.2zM14.4 6.5c.6-.7 1-1.7.9-2.7-.9 0-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6 1 .1 2-.5 2.5-1.2z" />
               </svg>
               <span>
-                <span className="store-badge-sub">Download on the</span>
+                <span className="store-badge-sub">Coming soon</span>
                 <span className="store-badge-main">App Store</span>
               </span>
             </button>
           </div>
 
-          {/* Configurable truthful circular seal */}
           <div className="promo-seal" aria-label="Offline POS highlight badge">
             <svg className="seal-ring" viewBox="0 0 100 100">
               <defs>
@@ -204,7 +228,7 @@ export function App() {
                 />
               </defs>
               <text
-                fill="#545668"
+                fill="#4F5266"
                 fontSize="7.4"
                 fontWeight="700"
                 letterSpacing="1.1"
@@ -221,8 +245,10 @@ export function App() {
           </div>
         </div>
 
-        {/* Three overlapping phone mockups + floating cards using real app screenshots */}
+        {/* Overlapping 3-Phone Showcase */}
         <div className="showcase-stage">
+          <div className="stage-glow" aria-hidden="true" />
+
           <div className="float-icon-pill float-icon-left" aria-hidden="true">
             <WifiOff size={16} />
           </div>
@@ -297,14 +323,15 @@ export function App() {
         </div>
       </main>
 
-      {/* Original Extensions Below the Hero */}
-      <section id="live-demo" className="ext-section">
-        <span className="ext-tag">Original Extension · Interactive Walkthrough</span>
-        <h2 className="ext-heading">From barcode scan to thermal receipt</h2>
-        <p className="ext-desc">
-          Step through the actual screens implemented in the Android-first POS
-          application.
-        </p>
+      {/* Interactive App Walkthrough */}
+      <section id="live-demo" className="clean-section">
+        <div className="section-header-center">
+          <span className="section-kicker">Live workflow</span>
+          <h2 className="section-title">Scan to receipt in seconds</h2>
+          <p className="section-lead">
+            Tap any step to inspect the actual Android POS screens.
+          </p>
+        </div>
 
         <div className="demo-grid">
           <div className="demo-steps">
@@ -317,8 +344,11 @@ export function App() {
                 }`}
                 onClick={() => setActiveDemo(step.key)}
               >
-                <div className="demo-step-title">{step.title}</div>
-                <div className="demo-step-copy">{step.copy}</div>
+                <span className="step-num-badge">{step.num}</span>
+                <div>
+                  <div className="demo-step-title">{step.title}</div>
+                  <div className="demo-step-copy">{step.copy}</div>
+                </div>
               </button>
             ))}
           </div>
@@ -329,118 +359,164 @@ export function App() {
         </div>
       </section>
 
-      <section id="features" className="ext-section">
-        <span className="ext-tag">Original Extension · Core Capabilities</span>
-        <h2 className="ext-heading">Built for fast counter checkout</h2>
-        <p className="ext-desc">
-          Only capabilities genuinely implemented in the mobile codebase are
-          listed below.
-        </p>
+      {/* Core Capabilities */}
+      <section id="features" className="clean-section">
+        <div className="section-header-center">
+          <span className="section-kicker">Core POS</span>
+          <h2 className="section-title">Fast counter essentials</h2>
+        </div>
 
         <div className="cards-grid">
           <div className="info-card">
-            <Barcode size={20} color="#2940F5" />
-            <h3>Continuous barcode scanning</h3>
+            <div className="card-icon-wrap">
+              <Barcode size={20} />
+            </div>
+            <h3>Instant barcode scan</h3>
             <p>
-              Rear-camera EAN/UPC/Code128/QR scanning with duplicate-frame
-              debounce, manual code entry, torch, zoom, and unknown-barcode
-              mapping.
+              Rear-camera scan with beep audio, manual code lookup, torch, and
+              zoom.
             </p>
           </div>
 
           <div className="info-card">
-            <ShieldCheck size={20} color="#2940F5" />
-            <h3>Decimal-safe GST math</h3>
+            <div className="card-icon-wrap">
+              <ShieldCheck size={20} />
+            </div>
+            <h3>Exact GST math</h3>
             <p>
-              All prices, charges, discounts, and CGST/SGST breakdowns compute
-              in integer minor units (paise) with explicit inclusive or
-              exclusive tax flags.
+              Integer-paise totals with tax-inclusive or exclusive CGST &amp;
+              SGST breakdown.
             </p>
           </div>
 
           <div className="info-card">
-            <Printer size={20} color="#2940F5" />
-            <h3>58mm & 80mm thermal receipts</h3>
+            <div className="card-icon-wrap">
+              <Printer size={20} />
+            </div>
+            <h3>58mm &amp; 80mm thermal print</h3>
             <p>
-              Generates monochrome receipts, ESC/POS command streams behind a
-              replaceable printer adapter, and shareable PDF/HTML receipts.
+              ESC/POS receipt output, PDF sharing, and optional merchant UPI QR.
             </p>
           </div>
         </div>
       </section>
 
-      <section id="shops" className="ext-section">
-        <span className="ext-tag">Original Extension · Store Fit</span>
-        <h2 className="ext-heading">Designed for everyday retail counters</h2>
+      {/* Store Fit */}
+      <section id="shops" className="clean-section">
+        <div className="section-header-center">
+          <span className="section-kicker">Built for retail</span>
+          <h2 className="section-title">Ready for daily rush</h2>
+        </div>
+
         <div className="cards-grid">
           <div className="info-card">
-            <Smartphone size={20} color="#2940F5" />
-            <h3>Kirana & packaged goods</h3>
+            <div className="card-icon-wrap">
+              <Smartphone size={20} />
+            </div>
+            <h3>Packaged goods</h3>
             <p>
-              Map package barcodes directly to catalogue entries with HSN/SAC
-              codes and GST slabs.
+              Map any product barcode once with HSN/SAC codes and stock count.
             </p>
           </div>
+
           <div className="info-card">
-            <Receipt size={20} color="#2940F5" />
-            <h3>Hold & resume bills</h3>
+            <div className="card-icon-wrap">
+              <Receipt size={20} />
+            </div>
+            <h3>Hold &amp; resume</h3>
             <p>
-              Pause a customer cart mid-checkout, serve the next buyer, and
-              resume the held draft intact.
+              Pause a bill mid-checkout and resume it anytime without losing
+              items.
             </p>
           </div>
+
           <div className="info-card">
-            <WifiOff size={20} color="#2940F5" />
-            <h3>Offline SQLite persistence</h3>
+            <div className="card-icon-wrap">
+              <WifiOff size={20} />
+            </div>
+            <h3>Offline SQLite</h3>
             <p>
-              Active carts, held bills, stock counts, and immutable invoice
-              snapshots persist on-device without internet dependency.
+              Carts, held drafts, and invoices stay saved locally with zero lag.
             </p>
           </div>
         </div>
       </section>
 
-      <section id="pricing" className="ext-section">
-        <span className="ext-tag">Original Extension · Deployment</span>
-        <h2 className="ext-heading">Run directly from the Android source project</h2>
-        <p className="ext-desc">
-          Self-hosted Expo / React Native source with configurable shop profile,
-          brand identity, and demo fixtures. Store builds require your own
-          Android signing and thermal printer pairing.
-        </p>
+      {/* Download / Deployment CTA */}
+      <section id="pricing" className="clean-section">
+        <div className="cta-card">
+          <div>
+            <h2>Install on your Android counter</h2>
+            <p>
+              Download the standalone APK directly from GitHub Actions or run
+              from source.
+            </p>
+          </div>
+          <a
+            href={SITE_BRAND.githubApkActionsUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="btn-white-pill"
+          >
+            Download Android APK <ArrowRight size={16} />
+          </a>
+        </div>
       </section>
 
-      <section id="faq" className="ext-section">
-        <span className="ext-tag">Original Extension · FAQ</span>
-        <h2 className="ext-heading">Frequently asked questions</h2>
+      {/* Clean Accordion FAQ */}
+      <section id="faq" className="clean-section">
+        <div className="section-header-center">
+          <span className="section-kicker">FAQ</span>
+          <h2 className="section-title">Quick answers</h2>
+        </div>
+
         <div className="faq-list">
-          <div className="faq-item">
-            <h3 className="faq-q">Does scanning work without internet?</h3>
-            <p className="faq-a">
-              Yes. Product lookups, cart updates, held bills, and invoice
-              storage run locally in SQLite on Android.
-            </p>
-          </div>
-          <div className="faq-item">
-            <h3 className="faq-q">How do UPI QR codes work on printed receipts?</h3>
-            <p className="faq-a">
-              A scannable UPI payment QR is generated only after you enter a
-              valid merchant UPI ID in Shop Profile. Selecting Cash, Card, or
-              QR / UPI records the payment method locally and does not claim
-              automated bank verification.
-            </p>
-          </div>
-          <div className="faq-item">
-            <h3 className="faq-q">Which thermal printers are supported?</h3>
-            <p className="faq-a">
-              Receipt formatting supports 58mm (32-column) and 80mm (48-column)
-              ESC/POS layouts behind a replaceable printer adapter. Physical
-              Bluetooth SPP or LAN TCP printing must be tested on your target
-              Android device and printer hardware.
-            </p>
-          </div>
+          {FAQS.map((item, idx) => {
+            const isOpen = openFaq === idx;
+            return (
+              <div key={item.q} className="faq-item">
+                <button
+                  type="button"
+                  className="faq-trigger"
+                  onClick={() => setOpenFaq(isOpen ? null : idx)}
+                  aria-expanded={isOpen}
+                >
+                  <span>{item.q}</span>
+                  <ChevronDown
+                    size={18}
+                    style={{
+                      transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                      transition: 'transform 0.16s ease',
+                      flexShrink: 0,
+                    }}
+                  />
+                </button>
+                {isOpen ? <p className="faq-a">{item.a}</p> : null}
+              </div>
+            );
+          })}
         </div>
       </section>
+
+      <footer className="site-footer">
+        <span>{SITE_BRAND.appName} — Retail Billing &amp; Thermal POS</span>
+        <div className="footer-links">
+          <a
+            href={SITE_BRAND.githubRepoUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub Repo
+          </a>
+          <a
+            href={SITE_BRAND.githubApkActionsUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            APK Builds
+          </a>
+        </div>
+      </footer>
 
       {getAppModal ? (
         <div
@@ -453,12 +529,12 @@ export function App() {
             <h3>
               {getAppModal === 'android'
                 ? `Get ${SITE_BRAND.appName} for Android`
-                : 'iOS / App Store status'}
+                : 'iOS / App Store'}
             </h3>
             <p>
               {getAppModal === 'android'
-                ? 'Download the standalone Android APK built via GitHub Actions (Artifacts → KoshBill-android-apk) or run the Expo project locally:'
-                : 'The mobile app is built Android-first using React Native & Expo. No public App Store listing is published yet; you can run the Expo source on iOS or Android locally.'}
+                ? 'Download the standalone APK built on GitHub Actions (Artifacts → KoshBill-android-apk) or run the Expo app locally:'
+                : 'This POS is built Android-first. No public App Store listing is published yet, though you can run the Expo source locally.'}
             </p>
             <div className="modal-code">
               cd mobile &amp;&amp; npm install &amp;&amp; npx expo run:android
@@ -470,9 +546,9 @@ export function App() {
                   target="_blank"
                   rel="noreferrer"
                   className="social-cta"
-                  style={{ padding: '10px 16px', fontSize: 13 }}
+                  style={{ padding: '11px 18px', fontSize: 13 }}
                 >
-                  Download APK (GitHub Actions) <ArrowRight size={13} />
+                  Download APK <ArrowRight size={13} />
                 </a>
               ) : null}
               <button
