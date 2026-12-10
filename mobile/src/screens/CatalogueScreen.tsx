@@ -37,11 +37,23 @@ export const CatalogueScreen: React.FC<CatalogueScreenProps> = ({
   onAddedToCart,
 }) => {
   const insets = useSafeAreaInsets();
-  const { products, upsertProduct, deleteProduct, addProductDirectly } = usePos();
+  const {
+    products,
+    upsertProduct,
+    adjustProductStock,
+    deleteProduct,
+    addProductDirectly,
+  } = usePos();
 
   const [query, setQuery] = useState('');
+  const [stockFilter, setStockFilter] = useState<'all' | 'low'>('all');
   const [editing, setEditing] = useState<Product | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+
+  // Stock quick adjuster state
+  const [stockProduct, setStockProduct] = useState<Product | null>(null);
+  const [adjustQtyStr, setAdjustQtyStr] = useState('0');
+  const [adjustThresholdStr, setAdjustThresholdStr] = useState('5');
 
   const [name, setName] = useState('');
   const [priceStr, setPriceStr] = useState('');
@@ -51,6 +63,7 @@ export const CatalogueScreen: React.FC<CatalogueScreenProps> = ({
   const [unitLabel, setUnitLabel] = useState('');
   const [barcodesText, setBarcodesText] = useState('');
   const [stockStr, setStockStr] = useState('25');
+  const [thresholdStr, setThresholdStr] = useState('5');
   const [icon, setIcon] = useState<ProductCategoryIcon>('box');
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -64,6 +77,7 @@ export const CatalogueScreen: React.FC<CatalogueScreenProps> = ({
     setUnitLabel('');
     setBarcodesText('');
     setStockStr('25');
+    setThresholdStr('5');
     setIcon('box');
     setFormError(null);
     setModalOpen(true);
@@ -86,9 +100,24 @@ export const CatalogueScreen: React.FC<CatalogueScreenProps> = ({
     setUnitLabel(product.unitLabel ?? '');
     setBarcodesText(product.barcodes.join(', '));
     setStockStr(String(product.stockQty));
+    setThresholdStr(String(product.lowStockThreshold ?? 5));
     setIcon(product.categoryIcon);
     setFormError(null);
     setModalOpen(true);
+  };
+
+  const openStockModal = (product: Product) => {
+    setStockProduct(product);
+    setAdjustQtyStr(String(product.stockQty));
+    setAdjustThresholdStr(String(product.lowStockThreshold ?? 5));
+  };
+
+  const handleSaveStock = () => {
+    if (!stockProduct) return;
+    const qty = Math.max(0, parseInt(adjustQtyStr || '0', 10) || 0);
+    const threshold = Math.max(0, parseInt(adjustThresholdStr || '5', 10) || 0);
+    adjustProductStock(stockProduct.id, qty, threshold);
+    setStockProduct(null);
   };
 
   const handleSave = () => {
@@ -107,6 +136,7 @@ export const CatalogueScreen: React.FC<CatalogueScreenProps> = ({
       .map((s) => s.trim())
       .filter(Boolean);
     const parsedStock = Math.max(0, parseInt(stockStr || '0', 10) || 0);
+    const parsedThreshold = Math.max(0, parseInt(thresholdStr || '5', 10) || 0);
     const now = new Date().toISOString();
 
     const next: Product = {
@@ -120,6 +150,7 @@ export const CatalogueScreen: React.FC<CatalogueScreenProps> = ({
       categoryIcon: icon,
       barcodes,
       stockQty: parsedStock,
+      lowStockThreshold: parsedThreshold,
       isDemo: editing?.isDemo ?? false,
       createdAt: editing?.createdAt ?? now,
       updatedAt: now,
@@ -128,21 +159,30 @@ export const CatalogueScreen: React.FC<CatalogueScreenProps> = ({
     setModalOpen(false);
   };
 
+  const lowStockCount = useMemo(
+    () => products.filter((p) => p.stockQty <= (p.lowStockThreshold ?? 5)).length,
+    [products],
+  );
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return products;
-    return products.filter(
-      (p) =>
+    return products.filter((p) => {
+      if (stockFilter === 'low' && p.stockQty > (p.lowStockThreshold ?? 5)) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         p.name.toLowerCase().includes(q) ||
         p.barcodes.some((b) => b.toLowerCase().includes(q)) ||
-        (p.hsnSac && p.hsnSac.toLowerCase().includes(q)),
-    );
-  }, [products, query]);
+        (p.hsnSac && p.hsnSac.toLowerCase().includes(q))
+      );
+    });
+  }, [products, query, stockFilter]);
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Text style={styles.title}>Products</Text>
+        <Text style={styles.title}>Products & Stock</Text>
         <TouchableOpacity style={styles.addBtn} onPress={openNewModal}>
           <Ionicons name="add" size={16} color={COLORS.white} />
           <Text style={styles.addBtnText}>Add product</Text>
@@ -160,65 +200,208 @@ export const CatalogueScreen: React.FC<CatalogueScreenProps> = ({
         />
       </View>
 
+      <View style={styles.filterRow}>
+        <TouchableOpacity
+          style={[
+            styles.filterChip,
+            stockFilter === 'all' && styles.filterChipActive,
+          ]}
+          onPress={() => setStockFilter('all')}
+        >
+          <Text
+            style={[
+              styles.filterChipText,
+              stockFilter === 'all' && styles.filterChipTextActive,
+            ]}
+          >
+            All ({products.length})
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
+            styles.filterChip,
+            stockFilter === 'low' && styles.filterChipActive,
+          ]}
+          onPress={() => setStockFilter('low')}
+        >
+          <Text
+            style={[
+              styles.filterChipText,
+              stockFilter === 'low' && styles.filterChipTextActive,
+            ]}
+          >
+            Low stock ({lowStockCount})
+          </Text>
+        </TouchableOpacity>
+      </View>
+
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.listCard}>
-          {filtered.map((p, idx) => (
-            <View
-              key={p.id}
-              style={[
-                styles.row,
-                idx < filtered.length - 1 && styles.rowBorder,
-              ]}
-            >
-              <ProductCategoryBadge icon={p.categoryIcon} size={36} />
-              <TouchableOpacity
-                style={styles.rowBody}
-                onPress={() => openEditModal(p)}
-                activeOpacity={0.75}
-              >
-                <View style={styles.nameLine}>
-                  <Text style={styles.prodName} numberOfLines={1}>
-                    {p.name}
-                  </Text>
-                  {p.isDemo ? (
-                    <View style={styles.demoTag}>
-                      <Text style={styles.demoTagText}>Demo</Text>
+        {filtered.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyTitle}>No matching products</Text>
+            <Text style={styles.emptySub}>
+              {stockFilter === 'low'
+                ? 'All products are above their low-stock alert threshold.'
+                : 'Try another search or add a new product.'}
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.listCard}>
+            {filtered.map((p, idx) => {
+              const isOut = p.stockQty <= 0;
+              const isLow = p.stockQty > 0 && p.stockQty <= (p.lowStockThreshold ?? 5);
+              return (
+                <View
+                  key={p.id}
+                  style={[
+                    styles.row,
+                    idx < filtered.length - 1 && styles.rowBorder,
+                  ]}
+                >
+                  <ProductCategoryBadge icon={p.categoryIcon} size={36} />
+                  <TouchableOpacity
+                    style={styles.rowBody}
+                    onPress={() => openEditModal(p)}
+                    activeOpacity={0.75}
+                  >
+                    <View style={styles.nameLine}>
+                      <Text style={styles.prodName} numberOfLines={1}>
+                        {p.name}
+                      </Text>
+                      {p.isDemo ? (
+                        <View style={styles.demoTag}>
+                          <Text style={styles.demoTagText}>Demo</Text>
+                        </View>
+                      ) : null}
                     </View>
-                  ) : null}
-                </View>
-                <Text style={styles.prodMeta}>
-                  {formatInr(p.pricePaise)} · {p.gstRateBps / 100}% GST (
-                  {p.taxInclusive ? 'Incl.' : 'Excl.'}) · Stock {p.stockQty}
-                </Text>
-                <Text style={styles.prodBarcode} numberOfLines={1}>
-                  Barcodes:{' '}
-                  {p.barcodes.length > 0 ? p.barcodes.join(', ') : 'None mapped'}
-                </Text>
-              </TouchableOpacity>
+                    <Text style={styles.prodMeta}>
+                      {formatInr(p.pricePaise)} · {p.gstRateBps / 100}% GST (
+                      {p.taxInclusive ? 'Incl.' : 'Excl.'})
+                    </Text>
+                    <View style={styles.stockMetaLine}>
+                      <TouchableOpacity
+                        style={[
+                          styles.stockPill,
+                          isOut
+                            ? styles.stockPillOut
+                            : isLow
+                              ? styles.stockPillLow
+                              : styles.stockPillOk,
+                        ]}
+                        onPress={() => openStockModal(p)}
+                      >
+                        <Text
+                          style={[
+                            styles.stockPillText,
+                            isOut
+                              ? styles.stockTextOut
+                              : isLow
+                                ? styles.stockTextLow
+                                : styles.stockTextOk,
+                          ]}
+                        >
+                          {isOut
+                            ? 'Out of stock'
+                            : isLow
+                              ? `Low: ${p.stockQty}`
+                              : `Stock: ${p.stockQty}`}
+                        </Text>
+                        <Ionicons
+                          name="create-outline"
+                          size={11}
+                          color={
+                            isOut
+                              ? COLORS.dangerText
+                              : isLow
+                                ? COLORS.warningText
+                                : COLORS.primaryBlue
+                          }
+                        />
+                      </TouchableOpacity>
+                      <Text style={styles.prodBarcode} numberOfLines={1}>
+                        {p.barcodes.length > 0 ? p.barcodes[0] : 'No barcode'}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
 
-              <TouchableOpacity
-                style={styles.quickAddBtn}
-                onPress={async () => {
-                  await addProductDirectly(p);
-                  onAddedToCart?.();
-                }}
-                accessibilityLabel={`Add ${p.name} to cart`}
-              >
-                <Ionicons name="add" size={18} color={COLORS.primaryBlue} />
-              </TouchableOpacity>
-            </View>
-          ))}
-        </View>
+                  <TouchableOpacity
+                    style={styles.quickAddBtn}
+                    onPress={async () => {
+                      await addProductDirectly(p);
+                      onAddedToCart?.();
+                    }}
+                    accessibilityLabel={`Add ${p.name} to cart`}
+                  >
+                    <Ionicons name="add" size={18} color={COLORS.primaryBlue} />
+                  </TouchableOpacity>
+                </View>
+              );
+            })}
+          </View>
+        )}
       </ScrollView>
 
+      {/* Quick Stock Adjust Modal */}
+      <CompactModalSheet
+        visible={stockProduct !== null}
+        title={stockProduct ? `Manage Stock · ${stockProduct.name}` : 'Manage Stock'}
+        subtitle="Changes save locally and sync to Google Sheet if connected"
+        onClose={() => setStockProduct(null)}
+      >
+        <Text style={styles.fieldLabel}>Quick adjust</Text>
+        <View style={styles.quickStockRow}>
+          {[-5, -1, 1, 5, 10].map((delta) => (
+            <TouchableOpacity
+              key={delta}
+              style={styles.quickDeltaBtn}
+              onPress={() => {
+                const cur = Math.max(0, parseInt(adjustQtyStr || '0', 10) || 0);
+                setAdjustQtyStr(String(Math.max(0, cur + delta)));
+              }}
+            >
+              <Text style={styles.quickDeltaText}>
+                {delta > 0 ? `+${delta}` : String(delta)}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <View style={styles.twoCol}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.fieldLabel}>Stock quantity</Text>
+            <TextInput
+              value={adjustQtyStr}
+              onChangeText={setAdjustQtyStr}
+              keyboardType="number-pad"
+              style={styles.input}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.fieldLabel}>Low-stock alert at</Text>
+            <TextInput
+              value={adjustThresholdStr}
+              onChangeText={setAdjustThresholdStr}
+              keyboardType="number-pad"
+              style={styles.input}
+            />
+          </View>
+        </View>
+
+        <TouchableOpacity style={styles.saveBtn} onPress={handleSaveStock}>
+          <Text style={styles.saveBtnText}>Update stock</Text>
+        </TouchableOpacity>
+      </CompactModalSheet>
+
+      {/* Product Create / Edit Modal */}
       <CompactModalSheet
         visible={modalOpen}
         title={editing ? 'Edit product' : 'New product'}
-        subtitle="Map barcodes, unit price, and GST treatment"
+        subtitle="Map barcodes, unit price, stock, and GST treatment"
         onClose={() => setModalOpen(false)}
       >
         <Text style={styles.fieldLabel}>Name *</Text>
@@ -252,6 +435,16 @@ export const CatalogueScreen: React.FC<CatalogueScreenProps> = ({
             />
           </View>
         </View>
+
+        <Text style={styles.fieldLabel}>Low-stock alert threshold</Text>
+        <TextInput
+          value={thresholdStr}
+          onChangeText={setThresholdStr}
+          keyboardType="number-pad"
+          placeholder="5"
+          placeholderTextColor={COLORS.textMuted}
+          style={styles.input}
+        />
 
         <Text style={styles.fieldLabel}>Barcodes (comma-separated)</Text>
         <TextInput
@@ -391,7 +584,7 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: COLORS.white,
     marginHorizontal: SPACING.lg,
-    marginBottom: 12,
+    marginBottom: 8,
     borderRadius: RADII.pill,
     paddingHorizontal: 14,
     height: 40,
@@ -403,12 +596,55 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     color: COLORS.textPrimary,
   },
+  filterRow: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: SPACING.lg,
+    marginBottom: 10,
+  },
+  filterChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: RADII.pill,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+  },
+  filterChipActive: {
+    backgroundColor: COLORS.primaryBlue,
+    borderColor: COLORS.primaryBlue,
+  },
+  filterChipText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+  },
+  filterChipTextActive: {
+    color: COLORS.white,
+  },
   scroll: {
     flex: 1,
   },
   scrollContent: {
     paddingHorizontal: SPACING.lg,
     paddingBottom: 24,
+  },
+  emptyCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: RADII.md,
+    padding: 20,
+    alignItems: 'center',
+  },
+  emptyTitle: {
+    fontSize: 14.5,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+  },
+  emptySub: {
+    fontSize: 12.5,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    marginTop: 4,
   },
   listCard: {
     backgroundColor: COLORS.white,
@@ -455,10 +691,46 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     marginTop: 2,
   },
+  stockMetaLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 4,
+  },
+  stockPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: RADII.pill,
+  },
+  stockPillOk: {
+    backgroundColor: COLORS.lavenderSoft,
+  },
+  stockPillLow: {
+    backgroundColor: COLORS.warningSoft,
+  },
+  stockPillOut: {
+    backgroundColor: COLORS.dangerSoft,
+  },
+  stockPillText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  stockTextOk: {
+    color: COLORS.primaryBlue,
+  },
+  stockTextLow: {
+    color: COLORS.warningText,
+  },
+  stockTextOut: {
+    color: COLORS.dangerText,
+  },
   prodBarcode: {
     fontSize: 11,
     color: COLORS.textMuted,
-    marginTop: 1,
+    flex: 1,
   },
   quickAddBtn: {
     width: 32,
@@ -467,6 +739,23 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.lavenderAccent,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  quickStockRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 14,
+  },
+  quickDeltaBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: RADII.sm,
+    backgroundColor: COLORS.lavenderAccent,
+    alignItems: 'center',
+  },
+  quickDeltaText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.primaryBlue,
   },
   fieldLabel: {
     fontSize: 12,

@@ -19,6 +19,13 @@ import {
   DEFAULT_DEMO_SHOP_PROFILE,
   DEMO_PRODUCTS,
 } from '../src/data/demoCatalogue';
+import {
+  deserializeCustomerFromSheet,
+  deserializeProductFromSheet,
+  serializeCustomerForSheet,
+  serializeInvoiceForSheet,
+  serializeProductForSheet,
+} from '../src/services/sync/GoogleSheetsSyncService';
 
 test('Reference three-product demo flow produces ₹230.00 and exact inclusive GST breakdown', () => {
   let cart = createEmptyCart();
@@ -127,4 +134,54 @@ test('Invoice snapshot and thermal receipt agree and wrap safely for 58mm and 80
   for (const line of doc80.lines) {
     assert.ok(line.length <= 48, `80mm line exceeded 48 chars: "${line}"`);
   }
+});
+
+test('Google Sheets serialization round-trips products, stock, customers, and invoices', () => {
+  const prod = DEMO_PRODUCTS[1]; // Dukes Waffy
+  const row = serializeProductForSheet(prod);
+  assert.equal(row.name, 'Dukes Waffy Choco Wafer Roll');
+  assert.equal(row.priceRupees, 100);
+  assert.equal(row.taxRatePercent, 5);
+  assert.equal(row.taxMode, 'inclusive');
+  assert.equal(row.stockQty, 18);
+  assert.equal(row.lowStockThreshold, 5);
+
+  const restored = deserializeProductFromSheet(row, 0);
+  assert.ok(restored);
+  assert.equal(restored.pricePaise, 10000);
+  assert.equal(restored.gstRateBps, 500);
+  assert.equal(restored.stockQty, 18);
+  assert.deepEqual(restored.barcodes, ['TEST-1002']);
+
+  const custRow = serializeCustomerForSheet({
+    id: 'cust-1',
+    name: 'Ramesh Kirana',
+    phone: '9876543210',
+    gstin: '33ABCDE1234F1Z5',
+    address: 'Main Bazaar',
+    notes: 'Regular',
+    totalBillsCount: 4,
+    totalSpentPaise: 46050,
+    updatedAt: '2026-12-10T00:00:00.000Z',
+  });
+  assert.equal(custRow.totalSpentRupees, 460.5);
+  const custRestored = deserializeCustomerFromSheet(custRow, 0);
+  assert.ok(custRestored);
+  assert.equal(custRestored.totalSpentPaise, 46050);
+  assert.equal(custRestored.totalBillsCount, 4);
+
+  let cart = createEmptyCart();
+  cart = addProductToCart(cart, DEMO_PRODUCTS[0], 1);
+  const inv = buildInvoiceFromCart(
+    cart,
+    DEFAULT_DEMO_SHOP_PROFILE,
+    'inv-sheet',
+    'KHZ-0009',
+    '2026-12-10T00:00:00.000Z',
+  );
+  const invRow = serializeInvoiceForSheet(inv);
+  assert.equal(invRow.invoiceNumber, 'KHZ-0009');
+  assert.equal(invRow.totalRupees, 50);
+  assert.equal(invRow.itemsCount, 1);
+  assert.equal(invRow.unitsCount, 1);
 });

@@ -207,6 +207,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
       categoryIcon: 'box' as ProductCategoryIcon,
       barcodes: [unknownCode],
       stockQty: 100,
+      lowStockThreshold: 5,
       isDemo: false,
       createdAt: now,
       updatedAt: now,

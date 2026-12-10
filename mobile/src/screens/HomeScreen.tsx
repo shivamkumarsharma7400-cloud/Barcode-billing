@@ -21,8 +21,8 @@ interface HomeScreenProps {
   onOpenScan: () => void;
   onOpenCart: () => void;
   onOpenCatalogue: (startAdding?: boolean) => void;
-  onOpenBills: (tab?: 'invoices' | 'held') => void;
-  onOpenSettings: () => void;
+  onOpenBills: (tab?: 'invoices' | 'held' | 'customers') => void;
+  onOpenSettings: (tab?: 'general' | 'sheet') => void;
   onOpenInvoice: (invoice: Invoice) => void;
 }
 
@@ -108,7 +108,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
         <TouchableOpacity
           style={styles.settingsIconBtn}
-          onPress={onOpenSettings}
+          onPress={() => onOpenSettings('general')}
           accessibilityLabel="Shop and printer settings"
         >
           <Ionicons name="settings-outline" size={20} color={COLORS.textPrimary} />
@@ -194,22 +194,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
           <TouchableOpacity
             style={styles.quickActionItem}
-            onPress={onOpenCart}
+            onPress={() => onOpenBills('customers')}
             activeOpacity={0.8}
           >
             <View style={styles.quickIconBox}>
               <Ionicons
-                name="cart-outline"
+                name="people-outline"
                 size={21}
                 color={COLORS.primaryBlue}
               />
-              {cartTotals.totalQty > 0 ? (
-                <View style={styles.miniBadge}>
-                  <Text style={styles.miniBadgeText}>{cartTotals.totalQty}</Text>
-                </View>
-              ) : null}
             </View>
-            <Text style={styles.quickLabel}>Cart</Text>
+            <Text style={styles.quickLabel}>Customers</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -229,22 +224,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </View>
               ) : null}
             </View>
-            <Text style={styles.quickLabel}>Held bills</Text>
+            <Text style={styles.quickLabel}>Held</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.quickActionItem}
-            onPress={onOpenSettings}
+            onPress={() => onOpenSettings('sheet')}
             activeOpacity={0.8}
           >
             <View style={styles.quickIconBox}>
               <Ionicons
-                name="print-outline"
+                name="grid-outline"
                 size={21}
                 color={COLORS.primaryBlue}
               />
             </View>
-            <Text style={styles.quickLabel}>Printer</Text>
+            <Text style={styles.quickLabel}>Sheet Sync</Text>
           </TouchableOpacity>
         </View>
 

@@ -2,12 +2,14 @@ import * as SQLite from 'expo-sqlite';
 import {
   DEFAULT_APP_SETTINGS,
   DEFAULT_DEMO_SHOP_PROFILE,
+  DEMO_CUSTOMERS,
   DEMO_PRODUCTS,
 } from '../../data/demoCatalogue';
 import { createEmptyCart } from '../../domain/billing';
 import {
   ActiveCartState,
   AppSettings,
+  Customer,
   HeldCart,
   Invoice,
   Product,
@@ -15,7 +17,7 @@ import {
 } from '../../domain/types';
 import { AppSnapshotData, StorageRepository } from './StorageRepository';
 
-const DB_NAME = 'koshbill_pos.db';
+const DB_NAME = 'kartpos.db';
 
 export class SqliteStorageRepository implements StorageRepository {
   private dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
@@ -41,8 +43,20 @@ export class SqliteStorageRepository implements StorageRepository {
         category_icon TEXT NOT NULL,
         barcodes_json TEXT NOT NULL,
         stock_qty INTEGER NOT NULL,
+        low_stock_threshold INTEGER NOT NULL DEFAULT 5,
         is_demo INTEGER NOT NULL,
         created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS customers (
+        id TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL,
+        phone TEXT NOT NULL,
+        gstin TEXT,
+        address TEXT,
+        notes TEXT,
+        total_bills_count INTEGER NOT NULL DEFAULT 0,
+        total_spent_paise INTEGER NOT NULL DEFAULT 0,
         updated_at TEXT NOT NULL
       );
       CREATE TABLE IF NOT EXISTS held_carts (
@@ -65,6 +79,15 @@ export class SqliteStorageRepository implements StorageRepository {
         value_json TEXT NOT NULL
       );
     `);
+
+    // Safe migration for existing installations created before low_stock_threshold existed
+    try {
+      await db.execAsync(
+        'ALTER TABLE products ADD COLUMN low_stock_threshold INTEGER NOT NULL DEFAULT 5;',
+      );
+    } catch {
+      // Column already exists
+    }
   }
 
   async initialize(): Promise<AppSnapshotData> {
@@ -91,6 +114,7 @@ export class SqliteStorageRepository implements StorageRepository {
       category_icon: Product['categoryIcon'];
       barcodes_json: string;
       stock_qty: number;
+      low_stock_threshold: number | null;
       is_demo: number;
       created_at: string;
       updated_at: string;
@@ -107,8 +131,33 @@ export class SqliteStorageRepository implements StorageRepository {
       categoryIcon: row.category_icon,
       barcodes: JSON.parse(row.barcodes_json),
       stockQty: row.stock_qty,
+      lowStockThreshold: row.low_stock_threshold ?? 5,
       isDemo: row.is_demo === 1,
       createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    }));
+
+    const customerRows = await db.getAllAsync<{
+      id: string;
+      name: string;
+      phone: string;
+      gstin: string | null;
+      address: string | null;
+      notes: string | null;
+      total_bills_count: number;
+      total_spent_paise: number;
+      updated_at: string;
+    }>('SELECT * FROM customers ORDER BY name ASC');
+
+    const customers: Customer[] = customerRows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      phone: row.phone,
+      gstin: row.gstin ?? undefined,
+      address: row.address ?? undefined,
+      notes: row.notes ?? undefined,
+      totalBillsCount: row.total_bills_count ?? 0,
+      totalSpentPaise: row.total_spent_paise ?? 0,
       updatedAt: row.updated_at,
     }));
 
@@ -145,14 +194,19 @@ export class SqliteStorageRepository implements StorageRepository {
       'shop_profile',
       DEFAULT_DEMO_SHOP_PROFILE,
     );
-    const settings = await this.readKv<AppSettings>(
+    const storedSettings = await this.readKv<Partial<AppSettings>>(
       db,
       'app_settings',
       DEFAULT_APP_SETTINGS,
     );
+    const settings: AppSettings = {
+      ...DEFAULT_APP_SETTINGS,
+      ...storedSettings,
+    };
 
     return {
       products,
+      customers,
       activeCart,
       heldCarts,
       invoices,
@@ -181,6 +235,7 @@ export class SqliteStorageRepository implements StorageRepository {
   private async seedInitialData(db: SQLite.SQLiteDatabase): Promise<AppSnapshotData> {
     const snapshot: AppSnapshotData = {
       products: [...DEMO_PRODUCTS],
+      customers: [...DEMO_CUSTOMERS],
       activeCart: createEmptyCart(),
       heldCarts: [],
       invoices: [],
@@ -189,6 +244,7 @@ export class SqliteStorageRepository implements StorageRepository {
     };
 
     await this.saveProducts(snapshot.products);
+    await this.saveCustomers(snapshot.customers);
     await this.saveActiveCart(snapshot.activeCart);
     await this.saveHeldCarts(snapshot.heldCarts);
     await this.saveInvoices(snapshot.invoices);
@@ -210,8 +266,8 @@ export class SqliteStorageRepository implements StorageRepository {
           `INSERT INTO products (
             id, name, price_paise, tax_inclusive, gst_rate_bps,
             hsn_sac, unit_label, category_icon, barcodes_json,
-            stock_qty, is_demo, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            stock_qty, low_stock_threshold, is_demo, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             p.id,
             p.name,
@@ -223,9 +279,36 @@ export class SqliteStorageRepository implements StorageRepository {
             p.categoryIcon,
             JSON.stringify(p.barcodes),
             p.stockQty,
+            p.lowStockThreshold ?? 5,
             p.isDemo ? 1 : 0,
             p.createdAt,
             p.updatedAt,
+          ],
+        );
+      }
+    });
+  }
+
+  async saveCustomers(customers: Customer[]): Promise<void> {
+    const db = await this.getDb();
+    await db.withTransactionAsync(async () => {
+      await db.runAsync('DELETE FROM customers');
+      for (const c of customers) {
+        await db.runAsync(
+          `INSERT INTO customers (
+            id, name, phone, gstin, address, notes,
+            total_bills_count, total_spent_paise, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            c.id,
+            c.name,
+            c.phone,
+            c.gstin ?? null,
+            c.address ?? null,
+            c.notes ?? null,
+            c.totalBillsCount,
+            c.totalSpentPaise,
+            c.updatedAt,
           ],
         );
       }

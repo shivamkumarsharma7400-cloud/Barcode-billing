@@ -20,6 +20,7 @@ export interface Product {
   categoryIcon: ProductCategoryIcon;
   barcodes: string[];
   stockQty: number;
+  lowStockThreshold: number;
   isDemo: boolean;
   createdAt: string;
   updatedAt: string;
@@ -43,9 +44,23 @@ export interface CartAdjustment {
 }
 
 export interface CustomerInfo {
+  id?: string;
   name: string;
   phone?: string;
   gstin?: string;
+  address?: string;
+}
+
+export interface Customer {
+  id: string;
+  name: string;
+  phone: string;
+  gstin?: string;
+  address?: string;
+  notes?: string;
+  totalBillsCount: number;
+  totalSpentPaise: number;
+  updatedAt: string;
 }
 
 export interface ActiveCartState {
@@ -159,4 +174,8 @@ export interface AppSettings {
   printerName: string;
   printerAddress: string;
   printerPort: number;
+  googleSheetWebAppUrl: string;
+  googleSheetAutoSync: boolean;
+  googleSheetTitle: string;
+  lastSheetSyncedAt: string | null;
 }

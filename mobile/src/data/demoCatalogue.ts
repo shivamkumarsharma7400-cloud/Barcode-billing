@@ -1,5 +1,5 @@
 import { APP_BRAND } from '../config/brand';
-import { AppSettings, Product, ShopProfile } from '../domain/types';
+import { AppSettings, Customer, Product, ShopProfile } from '../domain/types';
 
 /**
  * Clearly labelled demonstration shop profile matching the reference video fixtures.
@@ -27,7 +27,13 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   printerName: 'No printer paired (Preview mode)',
   printerAddress: '',
   printerPort: 9100,
+  googleSheetWebAppUrl: '',
+  googleSheetAutoSync: true,
+  googleSheetTitle: '',
+  lastSheetSyncedAt: null,
 };
+
+export const DEMO_CUSTOMERS: Customer[] = [];
 
 /**
  * Clearly labelled reference demonstration products.
@@ -46,6 +52,7 @@ export const DEMO_PRODUCTS: Product[] = [
     categoryIcon: 'tag',
     barcodes: ['TEST-1001'],
     stockQty: 24,
+    lowStockThreshold: 5,
     isDemo: true,
     createdAt: '2026-11-29T08:00:00.000Z',
     updatedAt: '2026-11-29T08:00:00.000Z',
@@ -61,6 +68,7 @@ export const DEMO_PRODUCTS: Product[] = [
     categoryIcon: 'wafer',
     barcodes: ['TEST-1002'],
     stockQty: 18,
+    lowStockThreshold: 5,
     isDemo: true,
     createdAt: '2026-11-29T08:00:00.000Z',
     updatedAt: '2026-11-29T08:00:00.000Z',
@@ -76,6 +84,7 @@ export const DEMO_PRODUCTS: Product[] = [
     categoryIcon: 'coffee',
     barcodes: ['TEST-1003'],
     stockQty: 30,
+    lowStockThreshold: 5,
     isDemo: true,
     createdAt: '2026-11-29T08:00:00.000Z',
     updatedAt: '2026-11-29T08:00:00.000Z',

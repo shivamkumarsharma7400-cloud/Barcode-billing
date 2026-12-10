@@ -13,7 +13,7 @@ import { APP_BRAND } from '../config/brand';
 import { CompactModalSheet } from '../components/CompactModalSheet';
 import { ProductCategoryBadge } from '../components/ProductCategoryBadge';
 import { formatInr, parseRupeesToPaise } from '../domain/money';
-import { CartMode, Invoice, PaymentMethod } from '../domain/types';
+import { CartMode, Customer, Invoice, PaymentMethod } from '../domain/types';
 import { usePos } from '../state/PosStore';
 import { COLORS, RADII, SPACING } from '../theme/tokens';
 
@@ -33,11 +33,13 @@ export const CartScreen: React.FC<CartScreenProps> = ({
   const insets = useSafeAreaInsets();
   const {
     activeCart,
+    customers,
     cartTotals,
     isCharging,
     updateItemQty,
     setCartMode,
     setCustomer,
+    upsertCustomer,
     setExtraCharge,
     setDiscount,
     setPaymentMethod,
@@ -47,8 +49,13 @@ export const CartScreen: React.FC<CartScreenProps> = ({
   } = usePos();
 
   const [customerModal, setCustomerModal] = useState(false);
-  const [custName, setCustName] = useState(activeCart.customer?.name ?? '');
-  const [custPhone, setCustPhone] = useState(activeCart.customer?.phone ?? '');
+  const [custQuery, setCustQuery] = useState('');
+  const [creatingCustomer, setCreatingCustomer] = useState(false);
+  const [custName, setCustName] = useState('');
+  const [custPhone, setCustPhone] = useState('');
+  const [custGstin, setCustGstin] = useState('');
+  const [custAddress, setCustAddress] = useState('');
+  const [custError, setCustError] = useState<string | null>(null);
 
   const [chargeModal, setChargeModal] = useState(false);
   const [chargeLabel, setChargeLabel] = useState(
@@ -72,18 +79,55 @@ export const CartScreen: React.FC<CartScreenProps> = ({
   const [holdModal, setHoldModal] = useState(false);
   const [holdLabel, setHoldLabel] = useState('');
 
-  const handleSaveCustomer = () => {
-    const cleanName = custName.trim();
-    if (!cleanName) {
-      setCustomer(null);
-    } else {
-      setCustomer({
-        name: cleanName,
-        phone: custPhone.trim() || undefined,
-      });
-    }
+  const handleSelectExistingCustomer = (c: Customer) => {
+    setCustomer({
+      id: c.id,
+      name: c.name,
+      phone: c.phone || undefined,
+      gstin: c.gstin || undefined,
+      address: c.address || undefined,
+    });
     setCustomerModal(false);
   };
+
+  const handleSaveNewCustomer = () => {
+    const cleanName = custName.trim();
+    if (!cleanName) {
+      setCustError('Enter customer name.');
+      return;
+    }
+    const created: Customer = {
+      id: `cust-${Date.now().toString(36)}`,
+      name: cleanName,
+      phone: custPhone.trim(),
+      gstin: custGstin.trim().toUpperCase() || undefined,
+      address: custAddress.trim() || undefined,
+      totalBillsCount: 0,
+      totalSpentPaise: 0,
+      updatedAt: new Date().toISOString(),
+    };
+    upsertCustomer(created);
+    setCustomer({
+      id: created.id,
+      name: created.name,
+      phone: created.phone || undefined,
+      gstin: created.gstin,
+      address: created.address,
+    });
+    setCreatingCustomer(false);
+    setCustError(null);
+    setCustomerModal(false);
+  };
+
+  const filteredCustomers = customers.filter((c) => {
+    const q = custQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      c.name.toLowerCase().includes(q) ||
+      c.phone.toLowerCase().includes(q) ||
+      (c.gstin && c.gstin.toLowerCase().includes(q))
+    );
+  });
 
   const handleSaveCharge = () => {
     const paise = parseRupeesToPaise(chargeAmount);
@@ -286,8 +330,13 @@ export const CartScreen: React.FC<CartScreenProps> = ({
           <TouchableOpacity
             style={styles.customerRow}
             onPress={() => {
-              setCustName(activeCart.customer?.name ?? '');
-              setCustPhone(activeCart.customer?.phone ?? '');
+              setCustQuery('');
+              setCreatingCustomer(false);
+              setCustName('');
+              setCustPhone('');
+              setCustGstin('');
+              setCustAddress('');
+              setCustError(null);
               setCustomerModal(true);
             }}
             activeOpacity={0.75}
@@ -507,49 +556,153 @@ export const CartScreen: React.FC<CartScreenProps> = ({
         </TouchableOpacity>
       </View>
 
-      {/* Customer modal */}
+      {/* Customer picker & creator modal */}
       <CompactModalSheet
         visible={customerModal}
-        title="Customer details"
-        subtitle="Optional — included on invoice and thermal receipt"
+        title={creatingCustomer ? 'New customer' : 'Select customer'}
+        subtitle={
+          creatingCustomer
+            ? 'Saves to persistent directory & syncs with Google Sheet'
+            : 'Pick an existing customer or add a new one'
+        }
         onClose={() => setCustomerModal(false)}
       >
-        <Text style={styles.inputLabel}>Customer name</Text>
-        <TextInput
-          value={custName}
-          onChangeText={setCustName}
-          placeholder="Walk-in or customer name"
-          placeholderTextColor={COLORS.textMuted}
-          style={styles.input}
-        />
-        <Text style={styles.inputLabel}>Phone number (optional)</Text>
-        <TextInput
-          value={custPhone}
-          onChangeText={setCustPhone}
-          placeholder="10-digit mobile"
-          placeholderTextColor={COLORS.textMuted}
-          keyboardType="phone-pad"
-          style={styles.input}
-        />
-        <View style={styles.modalBtnRow}>
-          {activeCart.customer ? (
-            <TouchableOpacity
-              style={styles.modalClearBtn}
-              onPress={() => {
-                setCustomer(null);
-                setCustomerModal(false);
-              }}
-            >
-              <Text style={styles.modalClearBtnText}>Remove</Text>
-            </TouchableOpacity>
-          ) : null}
-          <TouchableOpacity
-            style={[styles.modalPrimaryBtn, { flex: 1 }]}
-            onPress={handleSaveCustomer}
-          >
-            <Text style={styles.modalPrimaryBtnText}>Save</Text>
-          </TouchableOpacity>
-        </View>
+        {!creatingCustomer ? (
+          <View>
+            <View style={styles.custActionTopRow}>
+              <TouchableOpacity
+                style={styles.newCustTrigger}
+                onPress={() => setCreatingCustomer(true)}
+              >
+                <Ionicons
+                  name="person-add-outline"
+                  size={16}
+                  color={COLORS.primaryBlue}
+                />
+                <Text style={styles.newCustTriggerText}>Add new customer</Text>
+              </TouchableOpacity>
+              {activeCart.customer ? (
+                <TouchableOpacity
+                  style={styles.modalClearBtn}
+                  onPress={() => {
+                    setCustomer(null);
+                    setCustomerModal(false);
+                  }}
+                >
+                  <Text style={styles.modalClearBtnText}>Clear</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+
+            <TextInput
+              value={custQuery}
+              onChangeText={setCustQuery}
+              placeholder="Search existing customers by name or phone..."
+              placeholderTextColor={COLORS.textMuted}
+              style={styles.input}
+            />
+
+            {filteredCustomers.length === 0 ? (
+              <Text style={styles.noCustHint}>
+                {customers.length === 0
+                  ? 'No saved customers yet. Tap "Add new customer" or pull from Google Sheet in Settings.'
+                  : 'No customers match your search.'}
+              </Text>
+            ) : (
+              filteredCustomers.map((c) => {
+                const isSelected = activeCart.customer?.id === c.id;
+                return (
+                  <TouchableOpacity
+                    key={c.id}
+                    style={[
+                      styles.custPickRow,
+                      isSelected && styles.custPickRowActive,
+                    ]}
+                    onPress={() => handleSelectExistingCustomer(c)}
+                  >
+                    <View style={styles.custAvatar}>
+                      <Text style={styles.custAvatarText}>
+                        {(c.name[0] || 'C').toUpperCase()}
+                      </Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.custPickName}>{c.name}</Text>
+                      <Text style={styles.custPickMeta}>
+                        {c.phone || 'No phone'} · {c.totalBillsCount} bills ·{' '}
+                        {formatInr(c.totalSpentPaise)}
+                      </Text>
+                    </View>
+                    {isSelected ? (
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={18}
+                        color={COLORS.primaryBlue}
+                      />
+                    ) : (
+                      <Ionicons
+                        name="chevron-forward"
+                        size={16}
+                        color={COLORS.textSecondary}
+                      />
+                    )}
+                  </TouchableOpacity>
+                );
+              })
+            )}
+          </View>
+        ) : (
+          <View>
+            <Text style={styles.inputLabel}>Customer name *</Text>
+            <TextInput
+              value={custName}
+              onChangeText={setCustName}
+              placeholder="Customer full name"
+              placeholderTextColor={COLORS.textMuted}
+              style={styles.input}
+            />
+            <Text style={styles.inputLabel}>Phone number</Text>
+            <TextInput
+              value={custPhone}
+              onChangeText={setCustPhone}
+              placeholder="10-digit mobile"
+              placeholderTextColor={COLORS.textMuted}
+              keyboardType="phone-pad"
+              style={styles.input}
+            />
+            <Text style={styles.inputLabel}>GSTIN (optional)</Text>
+            <TextInput
+              value={custGstin}
+              onChangeText={setCustGstin}
+              placeholder="e.g. 33AAPFU0939F1Z2"
+              placeholderTextColor={COLORS.textMuted}
+              autoCapitalize="characters"
+              style={styles.input}
+            />
+            <Text style={styles.inputLabel}>Address (optional)</Text>
+            <TextInput
+              value={custAddress}
+              onChangeText={setCustAddress}
+              placeholder="Street / area"
+              placeholderTextColor={COLORS.textMuted}
+              style={styles.input}
+            />
+            {custError ? <Text style={styles.custErr}>{custError}</Text> : null}
+            <View style={styles.modalBtnRow}>
+              <TouchableOpacity
+                style={styles.custBackBtn}
+                onPress={() => setCreatingCustomer(false)}
+              >
+                <Text style={styles.custBackBtnText}>Back</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalPrimaryBtn, { flex: 1 }]}
+                onPress={handleSaveNewCustomer}
+              >
+                <Text style={styles.modalPrimaryBtnText}>Save & Select</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
       </CompactModalSheet>
 
       {/* Add charge modal */}
@@ -1166,5 +1319,86 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: COLORS.borderLight,
     marginVertical: 8,
+  },
+  custActionTopRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 10,
+  },
+  newCustTrigger: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: COLORS.lavenderAccent,
+    paddingVertical: 10,
+    borderRadius: RADII.pill,
+  },
+  newCustTriggerText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.primaryBlue,
+  },
+  noCustHint: {
+    fontSize: 12.5,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    paddingVertical: 16,
+    lineHeight: 18,
+  },
+  custPickRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: COLORS.surfaceSubtle,
+    borderRadius: RADII.sm,
+    padding: 10,
+    marginBottom: 8,
+  },
+  custPickRowActive: {
+    borderWidth: 1,
+    borderColor: COLORS.primaryBlue,
+    backgroundColor: COLORS.lavenderSoft,
+  },
+  custAvatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: COLORS.lavenderAccent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  custAvatarText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: COLORS.primaryBlue,
+  },
+  custPickName: {
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+  },
+  custPickMeta: {
+    fontSize: 11.5,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  custErr: {
+    fontSize: 12,
+    color: COLORS.dangerText,
+    marginBottom: 10,
+  },
+  custBackBtn: {
+    backgroundColor: COLORS.surfaceSubtle,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    borderRadius: RADII.pill,
+    alignItems: 'center',
+  },
+  custBackBtnText: {
+    color: COLORS.textPrimary,
+    fontSize: 14,
+    fontWeight: '500',
   },
 });

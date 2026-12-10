@@ -26,7 +26,7 @@ type StackRoute =
   | { name: 'scanner' }
   | { name: 'cart' }
   | { name: 'invoice'; invoiceId: string }
-  | { name: 'settings' };
+  | { name: 'settings'; tab?: 'general' | 'sheet' };
 
 const AppShell: React.FC = () => {
   const insets = useSafeAreaInsets();
@@ -34,7 +34,9 @@ const AppShell: React.FC = () => {
 
   const [route, setRoute] = useState<StackRoute>({ name: 'tabs', tab: 'home' });
   const [openAddProduct, setOpenAddProduct] = useState(false);
-  const [billsInitialTab, setBillsInitialTab] = useState<'invoices' | 'held'>('invoices');
+  const [billsInitialTab, setBillsInitialTab] = useState<
+    'invoices' | 'held' | 'customers'
+  >('invoices');
 
   if (!isHydrated) {
     return (
@@ -100,6 +102,7 @@ const AppShell: React.FC = () => {
       case 'settings':
         return (
           <SettingsScreen
+            initialTab={route.tab ?? 'general'}
             onBack={() => setRoute({ name: 'tabs', tab: 'home' })}
           />
         );
@@ -119,7 +122,9 @@ const AppShell: React.FC = () => {
                     setBillsInitialTab(t ?? 'invoices');
                     setRoute({ name: 'tabs', tab: 'bills' });
                   }}
-                  onOpenSettings={() => setRoute({ name: 'settings' })}
+                  onOpenSettings={(settingsTab) =>
+                    setRoute({ name: 'settings', tab: settingsTab })
+                  }
                   onOpenInvoice={(inv) =>
                     setRoute({ name: 'invoice', invoiceId: inv.id })
                   }
