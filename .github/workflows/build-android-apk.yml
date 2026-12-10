@@ -49,7 +49,7 @@ jobs:
       - name: TypeScript check & domain tests
         run: |
           npx tsc --noEmit
-          npx tsc --ignoreConfig --outDir .test-dist --module commonjs --moduleResolution node --esModuleInterop --target es2022 --skipLibCheck tests/billing.test.ts
+          npx tsc --ignoreConfig --ignoreDeprecations 6.0 --types node --outDir .test-dist --module commonjs --moduleResolution node --esModuleInterop --target es2022 --skipLibCheck tests/billing.test.ts
           node --test .test-dist/tests/billing.test.js
           rm -rf .test-dist
 
