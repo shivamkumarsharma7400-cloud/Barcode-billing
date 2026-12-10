@@ -11,6 +11,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import { BlurText } from './components/BlurText';
 import { SITE_BRAND } from './config';
 
 type DemoStepKey = 'scanner' | 'cart' | 'invoice' | 'home';
@@ -81,25 +82,7 @@ export function App() {
       {/* Header */}
       <header className="nav-header">
         <a href="#top" className="brand-link">
-          <span className="brand-mark" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-              <rect
-                x="3"
-                y="4"
-                width="18"
-                height="16"
-                rx="3"
-                stroke="#fff"
-                strokeWidth="2.3"
-              />
-              <path
-                d="M7 9H17M7 13H13M7 17H11"
-                stroke="#fff"
-                strokeWidth="2.3"
-                strokeLinecap="round"
-              />
-            </svg>
-          </span>
+          <img src="/logo.png" alt="KartPOS logo" className="brand-mark-img" />
           <span>{SITE_BRAND.appName}</span>
         </a>
 
@@ -174,13 +157,32 @@ export function App() {
           </div>
 
           <h1 className="hero-title">
-            <span className="hero-title-line1">Everything your shop needs</span>
-            <span className="hero-title-line2">to sell, in one simple app.</span>
+            <span className="hero-title-line1">
+              <BlurText
+                text="Everything your shop needs"
+                delayMs={40}
+                stepMs={22}
+                durationMs={520}
+              />
+            </span>
+            <span className="hero-title-line2">
+              <BlurText
+                text="to sell, in one simple app."
+                delayMs={480}
+                stepMs={24}
+                durationMs={540}
+                gradientStops={['#2940F5', '#6D3EE8', '#E04646']}
+              />
+            </span>
           </h1>
 
           <p className="hero-subtitle">
-            Scan barcodes, print 58mm thermal bills, and track GST. Built
-            offline-first for Android counters.
+            <BlurText
+              text="Scan barcodes, print 58mm thermal bills, and track GST. Built offline-first for Android counters."
+              delayMs={880}
+              stepMs={9}
+              durationMs={420}
+            />
           </p>
 
           <div className="store-badges">
@@ -308,7 +310,7 @@ export function App() {
               <div className="phone-notch" />
               <img
                 src="/screenshots/home.png"
-                alt="KoshBill Today sales dashboard screen"
+                alt="KartPOS Today sales dashboard screen"
               />
             </div>
 
@@ -327,7 +329,9 @@ export function App() {
       <section id="live-demo" className="clean-section">
         <div className="section-header-center">
           <span className="section-kicker">Live workflow</span>
-          <h2 className="section-title">Scan to receipt in seconds</h2>
+          <h2 className="section-title">
+            <BlurText text="Scan to receipt in seconds" triggerOnView stepMs={20} />
+          </h2>
           <p className="section-lead">
             Tap any step to inspect the actual Android POS screens.
           </p>
@@ -363,7 +367,9 @@ export function App() {
       <section id="features" className="clean-section">
         <div className="section-header-center">
           <span className="section-kicker">Core POS</span>
-          <h2 className="section-title">Fast counter essentials</h2>
+          <h2 className="section-title">
+            <BlurText text="Fast counter essentials" triggerOnView stepMs={20} />
+          </h2>
         </div>
 
         <div className="cards-grid">
@@ -405,39 +411,56 @@ export function App() {
       <section id="shops" className="clean-section">
         <div className="section-header-center">
           <span className="section-kicker">Built for retail</span>
-          <h2 className="section-title">Ready for daily rush</h2>
+          <h2 className="section-title">
+            <BlurText text="Ready for daily rush" triggerOnView stepMs={20} />
+          </h2>
         </div>
 
-        <div className="cards-grid">
-          <div className="info-card">
-            <div className="card-icon-wrap">
-              <Smartphone size={20} />
-            </div>
-            <h3>Packaged goods</h3>
-            <p>
-              Map any product barcode once with HSN/SAC codes and stock count.
-            </p>
+        <div className="shop-spotlight">
+          <div className="shop-illustration-card">
+            <img
+              src="/home-illustration.jpg"
+              alt="Shopper scanning and adding items to cart in KartPOS"
+            />
           </div>
 
-          <div className="info-card">
-            <div className="card-icon-wrap">
-              <Receipt size={20} />
+          <div className="shop-points-col">
+            <div className="info-card">
+              <div className="card-icon-wrap">
+                <Smartphone size={20} />
+              </div>
+              <div>
+                <h3>Packaged goods</h3>
+                <p>
+                  Map any product barcode once with HSN/SAC codes and stock count.
+                </p>
+              </div>
             </div>
-            <h3>Hold &amp; resume</h3>
-            <p>
-              Pause a bill mid-checkout and resume it anytime without losing
-              items.
-            </p>
-          </div>
 
-          <div className="info-card">
-            <div className="card-icon-wrap">
-              <WifiOff size={20} />
+            <div className="info-card">
+              <div className="card-icon-wrap">
+                <Receipt size={20} />
+              </div>
+              <div>
+                <h3>Hold &amp; resume</h3>
+                <p>
+                  Pause a bill mid-checkout and resume it anytime without losing
+                  items.
+                </p>
+              </div>
             </div>
-            <h3>Offline SQLite</h3>
-            <p>
-              Carts, held drafts, and invoices stay saved locally with zero lag.
-            </p>
+
+            <div className="info-card">
+              <div className="card-icon-wrap">
+                <WifiOff size={20} />
+              </div>
+              <div>
+                <h3>Offline SQLite</h3>
+                <p>
+                  Carts, held drafts, and invoices stay saved locally with zero lag.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -467,7 +490,9 @@ export function App() {
       <section id="faq" className="clean-section">
         <div className="section-header-center">
           <span className="section-kicker">FAQ</span>
-          <h2 className="section-title">Quick answers</h2>
+          <h2 className="section-title">
+            <BlurText text="Quick answers" triggerOnView stepMs={22} />
+          </h2>
         </div>
 
         <div className="faq-list">
@@ -533,7 +558,7 @@ export function App() {
             </h3>
             <p>
               {getAppModal === 'android'
-                ? 'Download the standalone APK built on GitHub Actions (Artifacts → KoshBill-android-apk) or run the Expo app locally:'
+                ? 'Download the standalone APK built on GitHub Actions (Artifacts → KartPOS-android-apk) or run the Expo app locally:'
                 : 'This POS is built Android-first. No public App Store listing is published yet, though you can run the Expo source locally.'}
             </p>
             <div className="modal-code">

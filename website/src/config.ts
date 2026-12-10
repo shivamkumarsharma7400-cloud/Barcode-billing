@@ -1,5 +1,5 @@
 export const SITE_BRAND = {
-  appName: 'KoshBill',
+  appName: 'KartPOS',
   sealCenterText: 'OFFLINE',
   sealSubText: 'POS',
   sealRingText: 'OFFLINE FIRST • 58MM & 80MM • GST BILLING • ',

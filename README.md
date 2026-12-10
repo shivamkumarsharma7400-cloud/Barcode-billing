@@ -1,11 +1,11 @@
-# KoshBill — Retail Billing App & Matching Website
+# KartPOS — Retail Billing App & Matching Website
 
 Production-oriented, Android-first retail POS application (`mobile/`) and matching landing website (`website/`) modeled closely after the reference retail billing workflow.
 
 ## Workspace Structure
 
 - `mobile/` — React Native + Expo (TypeScript) Android-first POS application
-  - `src/config/brand.ts` — Configurable original app name (`KoshBill`), invoice prefix (`KHZ`), and payment chip labels
+  - `src/config/brand.ts` — Configurable original app name (`KartPOS`), invoice prefix (`KHZ`), and payment chip labels
   - `src/theme/tokens.ts` — Centralized visual design tokens (colors, typography, radii, spacing)
   - `src/domain/` — Platform-independent integer-paise billing math, grouped CGST/SGST calculation, Indian currency words, and 58mm/80mm thermal receipt & ESC/POS generator
   - `src/data/demoCatalogue.ts` — Clearly labelled reference demo fixtures (`Mani Stores`, `Dabur Honey` ₹50.00, `Dukes Waffy Choco Wafer Roll` ₹100.00, `Nescafe Sunrise Coffeepowder` ₹80.00, synthetic test codes `TEST-1001`..`TEST-1003`)

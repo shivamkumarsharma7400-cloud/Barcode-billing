@@ -67,15 +67,12 @@ button {
   color: var(--text-primary);
 }
 
-.brand-mark {
-  width: 30px;
-  height: 30px;
+.brand-mark-img {
+  width: 32px;
+  height: 32px;
   border-radius: 9px;
-  background: linear-gradient(135deg, #3549ff 0%, #1d31d6 100%);
-  box-shadow: 0 6px 14px rgba(41, 64, 245, 0.28);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  object-fit: cover;
+  box-shadow: 0 6px 14px rgba(41, 64, 245, 0.22);
   flex-shrink: 0;
 }
 
@@ -236,10 +233,60 @@ button {
 .hero-title-line2 {
   display: block;
   font-weight: 800;
-  background: linear-gradient(92deg, #2940f5 0%, #6d3ee8 50%, #e04646 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+}
+
+/* Staggered Blur-In Letter Animation */
+.blur-text-root {
+  display: inline;
+}
+
+.blur-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.blur-space {
+  display: inline-block;
+}
+
+.blur-char {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(12px);
+  transform: translateY(10px) scale(0.94);
+}
+
+.blur-text-root.is-active .blur-char {
+  animation-name: blurCharReveal;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+}
+
+@keyframes blurCharReveal {
+  0% {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translateY(10px) scale(0.94);
+  }
+  55% {
+    opacity: 0.92;
+    filter: blur(2.5px);
+    transform: translateY(-1px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blur-char {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+    animation: none !important;
+  }
 }
 
 .hero-subtitle {
@@ -723,6 +770,50 @@ button {
   gap: 18px;
 }
 
+.shop-spotlight {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  align-items: center;
+}
+
+.shop-illustration-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: 0 18px 42px rgba(17, 19, 32, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.shop-illustration-card img {
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  display: block;
+  border-radius: 16px;
+}
+
+.shop-points-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.shop-points-col .info-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 20px;
+}
+
+.shop-points-col .card-icon-wrap {
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
 .info-card {
   background: #ffffff;
   border: 1px solid var(--border);
@@ -966,7 +1057,8 @@ button {
   }
 
   .demo-grid,
-  .cards-grid {
+  .cards-grid,
+  .shop-spotlight {
     grid-template-columns: 1fr;
   }
 }

@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "KoshBill",
-    "slug": "koshbill-pos",
+    "name": "KartPOS",
+    "slug": "kartpos",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -13,7 +13,7 @@
       }
     },
     "android": {
-      "package": "com.koshbill.pos",
+      "package": "com.kartpos.pos",
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.FLASHLIGHT",
@@ -38,7 +38,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow KoshBill to access the camera for barcode scanning."
+          "cameraPermission": "Allow KartPOS to access the camera for barcode scanning."
         }
       ],
       "expo-sqlite",

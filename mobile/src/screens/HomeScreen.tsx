@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import {
+  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -8,7 +9,6 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path, Rect } from 'react-native-svg';
 import { APP_BRAND } from '../config/brand';
 import { BrandMark } from '../components/BrandMark';
 import { formatInr } from '../domain/money';
@@ -123,32 +123,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {/* Main Blue Today Card matching home screen & website hero phone */}
         <View style={styles.todayCard}>
           <View style={styles.todayIllustration} pointerEvents="none">
-            <Svg width="112" height="84" viewBox="0 0 112 84" fill="none">
-              <Path
-                d="M72 16C72 10 77 6 83 6C88 6 92 9 94 13C99 13 103 17 103 22C103 27 99 31 93 31H73C68 31 64 27 64 22C64 18 68 15 72 16Z"
-                fill="rgba(255,255,255,0.16)"
-              />
-              <Rect
-                x="44"
-                y="40"
-                width="54"
-                height="38"
-                rx="4"
-                fill="rgba(255,255,255,0.18)"
-              />
-              <Path
-                d="M38 40L44 26H98L104 40H38Z"
-                fill="rgba(255,255,255,0.28)"
-              />
-              <Rect
-                x="63"
-                y="52"
-                width="16"
-                height="26"
-                rx="2"
-                fill="rgba(255,255,255,0.34)"
-              />
-            </Svg>
+            <Image
+              // eslint-disable-next-line @typescript-eslint/no-require-imports
+              source={require('../../assets/home-illustration.jpg')}
+              style={styles.todayIllustrationImg}
+              resizeMode="contain"
+            />
           </View>
 
           <Text style={styles.todayTitle}>Today</Text>
@@ -398,8 +378,18 @@ const styles = StyleSheet.create({
   },
   todayIllustration: {
     position: 'absolute',
-    right: 12,
-    top: 24,
+    right: 14,
+    top: 16,
+    width: 98,
+    height: 98,
+    borderRadius: 16,
+    backgroundColor: COLORS.white,
+    overflow: 'hidden',
+    padding: 3,
+  },
+  todayIllustrationImg: {
+    width: '100%',
+    height: '100%',
   },
   todayTitle: {
     color: COLORS.white,
