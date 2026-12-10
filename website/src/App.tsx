@@ -23,7 +23,7 @@ const DEMO_STEPS: {
   {
     key: 'scanner',
     title: '1. Scan packaged products continuously',
-    copy: 'Live rear-camera barcode lookup with Type code, Torch, Zoom, and instant Added to cart feedback.',
+    copy: 'Live rear-camera barcode lookup with scanner beep audio, Type code, Torch, Zoom, and instant Added to cart feedback.',
     image: '/screenshots/scanner.png',
   },
   {
@@ -452,24 +452,37 @@ export function App() {
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <h3>
               {getAppModal === 'android'
-                ? `Run ${SITE_BRAND.appName} on Android`
+                ? `Get ${SITE_BRAND.appName} for Android`
                 : 'iOS / App Store status'}
             </h3>
             <p>
               {getAppModal === 'android'
-                ? 'This build is provided as runnable Android-first Expo React Native source code. Install dependencies in mobile/ and launch on an Android device or emulator:'
+                ? 'Download the standalone Android APK built via GitHub Actions (Artifacts → KoshBill-android-apk) or run the Expo project locally:'
                 : 'The mobile app is built Android-first using React Native & Expo. No public App Store listing is published yet; you can run the Expo source on iOS or Android locally.'}
             </p>
             <div className="modal-code">
               cd mobile &amp;&amp; npm install &amp;&amp; npx expo run:android
             </div>
-            <button
-              type="button"
-              className="btn-black-pill"
-              onClick={() => setGetAppModal(null)}
-            >
-              Close
-            </button>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              {getAppModal === 'android' ? (
+                <a
+                  href={SITE_BRAND.githubApkActionsUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="social-cta"
+                  style={{ padding: '10px 16px', fontSize: 13 }}
+                >
+                  Download APK (GitHub Actions) <ArrowRight size={13} />
+                </a>
+              ) : null}
+              <button
+                type="button"
+                className="btn-black-pill"
+                onClick={() => setGetAppModal(null)}
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       ) : null}
