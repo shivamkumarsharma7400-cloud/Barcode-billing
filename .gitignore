@@ -1,0 +1,19 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+
+# Node / Build artifacts
+node_modules/
+dist/
+.expo/
+.test-dist/
+*.tsbuildinfo
+
+# Native generated directories (generated in CI via expo prebuild)
+mobile/android/
+mobile/ios/
+mobile/*.jks
+mobile/*.keystore
+
+# Reference demo video (large binary kept locally, not pushed to repo)
+*.mp4
