@@ -144,7 +144,7 @@ button {
 
 /* Hero */
 .hero-section {
-  max-width: 1140px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 20px 20px 0;
   text-align: center;
@@ -299,8 +299,8 @@ button {
 /* Circular promotional seal */
 .promo-seal {
   position: absolute;
-  right: 26px;
-  top: 58px;
+  right: 0;
+  top: 36px;
   width: 102px;
   height: 102px;
   display: flex;
@@ -355,8 +355,8 @@ button {
 .showcase-stage {
   position: relative;
   max-width: 980px;
-  height: 450px;
-  margin: 44px auto 0;
+  height: 430px;
+  margin: 34px auto 0;
   overflow: hidden;
   display: flex;
   justify-content: center;
@@ -535,7 +535,7 @@ button {
 
 .float-right-orders {
   right: 30px;
-  bottom: 44px;
+  bottom: 58px;
   width: 204px;
   display: flex;
   align-items: center;
